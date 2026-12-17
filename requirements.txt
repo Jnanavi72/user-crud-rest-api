@@ -1,0 +1,9 @@
+
+fastapi
+uvicorn
+sqlalchemy
+pymysql
+pydantic
+email-validator
+pwdlib[argon2]
+python-dotenv
