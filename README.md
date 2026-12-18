@@ -1,4 +1,4 @@
-JWT-Authentication in Python
+# JWT-Authentication in Python
 
 A User Management REST API built using **Python, FastAPI, MySQL, and PyJWT**, implementing JSON Web Token (JWT) authentication, password hashing, protected endpoints, and role-based access control.
 
