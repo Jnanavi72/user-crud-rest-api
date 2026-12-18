@@ -98,11 +98,21 @@
     {
       "name": "Update User",
       "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{json_web_token_0w8a}}",
+              "type": "string"
+            }
+          ]
+        },
         "method": "PUT",
         "header": [],
         "body": {
           "mode": "raw",
-          "raw": "\r\n{\r\n  \"first_name\": \"Rahul\",\r\n  \"last_name\": \"Kumar\",\r\n  \"email\": \"rahul.postmanupdate101@example.com\",\r\n  \"age\": 26,\r\n  \"phone_number\": \"9876543210\",\r\n  \"role\": \"user\"\r\n}\r\n",
+          "raw": "{\r\n  \"status\": \"inactive\"\r\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -110,7 +120,7 @@
           }
         },
         "url": {
-          "raw": "http://127.0.0.1:8000/users/4",
+          "raw": "http://127.0.0.1:8000/users/10/status",
           "protocol": "http",
           "host": [
             "127",
@@ -121,7 +131,8 @@
           "port": "8000",
           "path": [
             "users",
-            "4"
+            "10",
+            "status"
           ]
         }
       },
@@ -130,11 +141,21 @@
     {
       "name": "Update User Status",
       "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{json_web_token_0w8a}}",
+              "type": "string"
+            }
+          ]
+        },
         "method": "PATCH",
         "header": [],
         "body": {
           "mode": "raw",
-          "raw": "\r\n{\r\n  \"status\": \"inactive\"\r\n}\r\n",
+          "raw": "{\r\n  \"status\": \"active\"\r\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -142,7 +163,7 @@
           }
         },
         "url": {
-          "raw": "http://127.0.0.1:8000/users/4/status",
+          "raw": "http://127.0.0.1:8000/users/10/status",
           "protocol": "http",
           "host": [
             "127",
@@ -153,7 +174,7 @@
           "port": "8000",
           "path": [
             "users",
-            "4",
+            "10",
             "status"
           ]
         }
@@ -163,10 +184,20 @@
     {
       "name": "Delete User",
       "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{json_web_token_0wi4}}",
+              "type": "string"
+            }
+          ]
+        },
         "method": "DELETE",
         "header": [],
         "url": {
-          "raw": "http://127.0.0.1:8000/users/6",
+          "raw": "http://127.0.0.1:8000/users/10",
           "protocol": "http",
           "host": [
             "127",
@@ -177,7 +208,7 @@
           "port": "8000",
           "path": [
             "users",
-            "6"
+            "10"
           ]
         }
       },
@@ -186,13 +217,89 @@
     {
       "name": "Login",
       "request": {
-        "method": "GET",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{json_web_token_1aau}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "POST",
         "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n  \"email\": \"testuser@example.com\",\r\n  \"password\": \"TestPass@123\"\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
         "url": {
-          "raw": ""
+          "raw": "http://127.0.0.1:8000/login",
+          "protocol": "http",
+          "host": [
+            "127",
+            "0",
+            "0",
+            "1"
+          ],
+          "port": "8000",
+          "path": [
+            "login"
+          ]
         }
       },
       "response": []
+    },
+    {
+      "name": "Register User",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n  \"first_name\": \"Test\",\r\n  \"last_name\": \"User\",\r\n  \"email\": \"testuser@example.com\",\r\n  \"age\": 23,\r\n  \"phone_number\": \"9876543210\",\r\n  \"password\": \"TestPass@123\"\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://127.0.0.1:8000/users/",
+          "protocol": "http",
+          "host": [
+            "127",
+            "0",
+            "0",
+            "1"
+          ],
+          "port": "8000",
+          "path": [
+            "users",
+            ""
+          ]
+        }
+      },
+      "response": []
+    }
+  ],
+  "variable": [
+    {
+      "key": "json_web_token_1aau",
+      "secret": true
+    },
+    {
+      "key": "json_web_token_0wi4",
+      "secret": true
+    },
+    {
+      "key": "json_web_token_0w8a",
+      "secret": true
     }
   ]
 }
