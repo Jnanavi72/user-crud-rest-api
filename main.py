@@ -1,4 +1,5 @@
 
+
 import traceback
 
 from fastapi import FastAPI, Depends, HTTPException, status
@@ -19,6 +20,46 @@ from security import create_access_token, verify_access_token
 app = FastAPI(title="User Management API with JWT Authentication")
 
 password_hasher = PasswordHash.recommended()
+
+
+# GET CURRENT USER FROM DATABASE
+def get_current_user(
+    token_data: dict = Depends(verify_access_token),
+    db: Session = Depends(get_db)
+):
+    user = db.query(User).filter(
+        User.id == token_data["user_id"]
+    ).first()
+
+    if user is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="User account not found"
+        )
+
+    if user.status != "active":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="User account is inactive"
+        )
+
+    return {
+        "user_id": user.id,
+        "role": user.role
+    }
+
+
+# ADMIN PERMISSION CHECK
+def require_admin(
+    current_user: dict = Depends(get_current_user)
+):
+    if current_user["role"] != "admin":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Admin access required"
+        )
+
+    return current_user
 
 
 @app.get("/")
@@ -68,7 +109,7 @@ def login(
     }
 
 
-# CREATE USER
+# CREATE USER - PUBLIC REGISTRATION
 @app.post("/users/", status_code=status.HTTP_201_CREATED)
 def create_user(
     user: UserCreate,
@@ -87,6 +128,7 @@ def create_user(
 
         hashed_password = password_hasher.hash(user.password)
 
+        # Public registration always creates a normal user.
         new_user = User(
             first_name=user.first_name,
             last_name=user.last_name,
@@ -94,7 +136,8 @@ def create_user(
             age=user.age,
             phone_number=user.phone_number,
             password_hash=hashed_password,
-            role="user"
+            role="user",
+            status="active"
         )
 
         db.add(new_user)
@@ -121,14 +164,14 @@ def create_user(
         )
 
 
-# GET ALL USERS WITH SEARCH AND PAGINATION - TOKEN REQUIRED
+# GET ALL USERS - ADMIN ONLY
 @app.get("/users/")
 def get_users(
     skip: int = 0,
     limit: int = 10,
     search: str = "",
     db: Session = Depends(get_db),
-    current_user: dict = Depends(verify_access_token)
+    current_user: dict = Depends(require_admin)
 ):
     if skip < 0 or limit < 1 or limit > 100:
         raise HTTPException(
@@ -161,13 +204,22 @@ def get_users(
     }
 
 
-# GET USER BY ID - TOKEN REQUIRED
+# GET USER BY ID - OWN PROFILE OR ADMIN
 @app.get("/users/{user_id}")
 def get_user_by_id(
     user_id: int,
     db: Session = Depends(get_db),
-    current_user: dict = Depends(verify_access_token)
+    current_user: dict = Depends(get_current_user)
 ):
+    if (
+        current_user["role"] != "admin"
+        and current_user["user_id"] != user_id
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You can only view your own profile"
+        )
+
     user = db.query(User).filter(User.id == user_id).first()
 
     if user is None:
@@ -183,15 +235,24 @@ def get_user_by_id(
     }
 
 
-# UPDATE USER - TOKEN REQUIRED
+# UPDATE USER - OWN PROFILE OR ADMIN
 @app.put("/users/{user_id}")
 def update_user(
     user_id: int,
     user_data: UserUpdate,
     db: Session = Depends(get_db),
-    current_user: dict = Depends(verify_access_token)
+    current_user: dict = Depends(get_current_user)
 ):
     try:
+        if (
+            current_user["role"] != "admin"
+            and current_user["user_id"] != user_id
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="You can only update your own profile"
+            )
+
         user = db.query(User).filter(User.id == user_id).first()
 
         if user is None:
@@ -217,11 +278,17 @@ def update_user(
         user.age = user_data.age
         user.phone_number = user_data.phone_number
 
-        # Do not allow a regular user to promote an account to admin.
-        if current_user.get("role") != "admin":
-            user.role = "user"
-        else:
-            user.role = user_data.role
+        # Only an admin can change a role.
+        requested_role = getattr(user_data, "role", None)
+
+        if current_user["role"] == "admin" and requested_role is not None:
+            if requested_role not in ("user", "admin"):
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Role must be user or admin"
+                )
+
+            user.role = requested_role
 
         db.commit()
         db.refresh(user)
@@ -244,20 +311,14 @@ def update_user(
         )
 
 
-# UPDATE USER STATUS - TOKEN REQUIRED
+# UPDATE USER STATUS - ADMIN ONLY
 @app.patch("/users/{user_id}/status")
 def update_user_status(
     user_id: int,
     status_data: UserStatusUpdate,
     db: Session = Depends(get_db),
-    current_user: dict = Depends(verify_access_token)
+    current_user: dict = Depends(require_admin)
 ):
-    if current_user.get("role") != "admin":
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Only admins can change user status"
-        )
-
     user = db.query(User).filter(User.id == user_id).first()
 
     if user is None:
@@ -276,20 +337,13 @@ def update_user_status(
         "data": UserResponse.model_validate(user).model_dump(mode="json")
     }
 
-
-# DELETE USER - TOKEN REQUIRED
+# DELETE USER - ADMIN ONLY
 @app.delete("/users/{user_id}")
 def delete_user(
     user_id: int,
     db: Session = Depends(get_db),
-    current_user: dict = Depends(verify_access_token)
+    current_user: dict = Depends(require_admin)
 ):
-    if current_user.get("role") != "admin":
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Only admins can delete users"
-        )
-
     user = db.query(User).filter(User.id == user_id).first()
 
     if user is None:

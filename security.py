@@ -88,3 +88,15 @@ def verify_access_token(
             detail="Invalid token",
             headers={"WWW-Authenticate": "Bearer"}
         )
+
+# ADMIN ROLE CHECK
+def require_admin(
+    current_user: dict = Depends(verify_access_token)
+):
+    if current_user.get("role") != "admin":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Admin access required"
+        )
+
+    return current_user

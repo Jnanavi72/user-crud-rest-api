@@ -1,3 +1,4 @@
+
 from pydantic import BaseModel, EmailStr, Field
 from typing import Literal
 from datetime import datetime
@@ -10,7 +11,6 @@ class UserCreate(BaseModel):
     age: int = Field(ge=0, le=150)
     phone_number: str | None = None
     password: str = Field(min_length=8, max_length=128)
-    role: Literal["user", "admin"] = "user"
 
 
 class UserUpdate(BaseModel):
@@ -19,7 +19,7 @@ class UserUpdate(BaseModel):
     email: EmailStr
     age: int = Field(ge=0, le=150)
     phone_number: str | None = None
-    role: Literal["user", "admin"] = "user"
+    role: Literal["user", "admin"] | None = None
 
 
 class UserStatusUpdate(BaseModel):
@@ -40,7 +40,7 @@ class UserResponse(BaseModel):
 
     model_config = {"from_attributes": True}
 
+
 class LoginRequest(BaseModel):
     email: EmailStr
     password: str
-    
